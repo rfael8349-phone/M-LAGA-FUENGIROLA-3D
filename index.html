@@ -140,7 +140,7 @@ const wiremat=new THREE.MeshStandardMaterial({color:0x434b4c,metalness:.7,roughn
 for(let x of [-1.4,1.4]){const pts=[new THREE.Vector3(x,7.6,-95),new THREE.Vector3(x,7.6,30)];const g=new THREE.BufferGeometry().setFromPoints(pts);scene.add(new THREE.Line(g,wiremat))}
 for(let i=0;i<24;i++){let x=(Math.random()-.5)*95,z=-100+Math.random()*150;let h=5+Math.random()*20;box(5+Math.random()*8,h,5+Math.random()*8,x,h/2-0.1,z,mat(i%3?0x626d70:0x777b77))}
 const train= new THREE.Group();scene.add(train);train.position.set(0,0,-18);
-const trainShell=mat(0x263e46,.38,.48), roofMat=mat(0x17272c,.42,.62), seatMat=mat(0x315c61,.9,.02), personMat=mat(0x9a6b4c);
+const trainShell=mat(0x263e46,.38,.48), trainRoofMat=mat(0x17272c,.42,.62), seatMat=mat(0x315c61,.9,.02), personMat=mat(0x9a6b4c);
 const rubberMat=mat(0x101719,.94,.02), aluminium=mat(0x9ba9aa,.28,.82), trimMat=mat(0x354348,.48,.62);
 const trainGlass=new THREE.MeshPhysicalMaterial({color:0x7299a4,roughness:.16,metalness:.28,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.76,side:THREE.DoubleSide});
 const headlampMat=new THREE.MeshStandardMaterial({color:0xffe6a8,emissive:0xffc45c,emissiveIntensity:2.4,roughness:.2});
@@ -149,7 +149,7 @@ function trainBox(w,h,d,x,y,z,material){const mesh=new THREE.Mesh(new THREE.BoxG
 function trainCylinder(radius,length,x,y,z,material,segments=16){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,segments),material);mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;train.add(mesh);return mesh}
 // Bastidor y carrocería móvil.
 trainBox(3.88,.24,18.1,0,.48,0,trimMat);trainBox(3.72,.16,17.65,0,.34,0,trainShell);
-trainBox(4.02,.2,18.15,0,3.27,0,roofMat);trainBox(3.84,.12,17.8,0,3.13,0,aluminium);
+trainBox(4.02,.2,18.15,0,3.27,0,trainRoofMat);trainBox(3.84,.12,17.8,0,3.13,0,aluminium);
 trainBox(.18,1.35,18,-1.91,1.55,0,trainShell);trainBox(.18,1.35,18,1.91,1.55,0,trainShell);
 for(let z of [-8.85,8.85]){trainBox(3.84,2.85,.22,0,1.78,z,trainShell);trainBox(3.5,.12,.08,0,3.05,z+(z>0?-.13:.13),aluminium)}
 // Ventanas, gomas perimetrales y junquillos metálicos.
