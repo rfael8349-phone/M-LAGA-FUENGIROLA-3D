@@ -142,8 +142,22 @@ for(let i=0;i<5;i++){const p=new THREE.Group();const side=i%2?1:-1,z=-6+i*2.8;
  train.add(p);trainPeople.push(p);
 }
 for(let z of [-6,6])for(let x of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.18,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);train.add(wheel)}
+// Pasajeros de andén: peatones de ambiente con pequeñas rutinas locales.
+const platformNPCs=[];
+for(let i=0;i<6;i++){
+ const npc=new THREE.Group(),uniform=mat([0x557c91,0x80634c,0x687d55,0x775b80,0x9a7652,0x4c7771][i]);
+ const torso=new THREE.Mesh(new THREE.BoxGeometry(.42,.68,.25),uniform);torso.position.y=1.22;npc.add(torso);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),personMat);head.position.y=1.72;npc.add(head);
+ const armL=new THREE.Mesh(new THREE.BoxGeometry(.12,.58,.13),uniform);armL.position.set(-.29,1.22,0);npc.add(armL);
+ const armR=new THREE.Mesh(new THREE.BoxGeometry(.12,.58,.13),uniform);armR.position.set(.29,1.22,0);npc.add(armR);
+ const legL=new THREE.Mesh(new THREE.BoxGeometry(.15,.68,.17),dark);legL.position.set(-.12,.48,0);npc.add(legL);
+ const legR=new THREE.Mesh(new THREE.BoxGeometry(.15,.68,.17),dark);legR.position.set(.12,.48,0);npc.add(legR);
+ if(i===1||i===4){const bag=new THREE.Mesh(new THREE.BoxGeometry(.32,.4,.16),wood);bag.position.set(-.3,1.1,-.18);npc.add(bag);}
+ npc.position.set(-7+(i%2?-.7:.7),0,-43+i*8);scene.add(npc);
+ platformNPCs.push({group:npc,armL,armR,legL,legR,baseZ:npc.position.z,phase:i*.9,walker:i!==2&&i!==5,phone:i===2});
+}
 
-// --- Primera zona costera explorable (escala de prototipo, no cartografía final) ---
+ // --- Primera zona costera explorable (escala de prototipo, no cartografía final) ---
 const sand=mat(0xc5ad7d), promenade=mat(0xaaa99a), palmTrunk=mat(0x6a5138), leafMat=mat(0x3c7254);
 const beach=new THREE.Mesh(new THREE.PlaneGeometry(16,250),sand);beach.rotation.x=-Math.PI/2;beach.position.set(51,-.015,-35);beach.receiveShadow=true;scene.add(beach);
 const paseo=new THREE.Mesh(new THREE.PlaneGeometry(5,250),promenade);paseo.rotation.x=-Math.PI/2;paseo.position.set(41,-.005,-35);paseo.receiveShadow=true;scene.add(paseo);
@@ -231,6 +245,7 @@ document.addEventListener('fullscreenchange',()=>{document.getElementById('scree
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
+for(const n of platformNPCs){const phase=t*2.2+n.phase;if(n.walker){n.group.position.z=n.baseZ+Math.sin(t*.32+n.phase)*5;n.group.rotation.y=Math.cos(t*.32+n.phase)>0?Math.PI:0;n.legL.rotation.x=Math.sin(phase)*.42;n.legR.rotation.x=-Math.sin(phase)*.42;n.armL.rotation.x=-Math.sin(phase)*.3;n.armR.rotation.x=Math.sin(phase)*.3;}else if(n.phone){n.armR.rotation.x=-.9;n.group.rotation.y=-.3;}else{n.group.rotation.y=Math.sin(t*.45+n.phase)*.18;n.armL.rotation.x=Math.sin(t+n.phase)*.08;n.armR.rotation.x=-Math.sin(t+n.phase)*.08;}}
 if(active){
  const statusText=document.getElementById('statusText');statusText.innerHTML='<small>JORNADA 01 · '+roles[roleIndex].name+'</small><br><b>'+(aboardTrain?'A BORDO DEL CONVOY':'DEPÓSITO DE MÁLAGA')+'</b><br>'+(aboardTrain?'VELOCIDAD SIMULADA · '+Math.round(Math.abs(trainSpeed)*3.6)+' km/h':'TURNO DE MAÑANA · 06:45');
  const trainDistance=Math.hypot(playerPosition.x-train.position.x,playerPosition.z-train.position.z);trainAction.style.display=(aboardTrain||trainDistance<13)?"block":"none";
