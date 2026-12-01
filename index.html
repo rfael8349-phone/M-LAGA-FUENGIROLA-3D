@@ -2,13 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,maximum-scale=1,minimum-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#101820">
 <title>COSTASUR RAIL — Málaga · Fuengirola 3D</title>
 <style>
 :root{color-scheme:dark;--cyan:#76d7dc;--panel:rgba(8,18,25,.86)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,Helvetica,sans-serif;color:#e8f0f2;touch-action:none}
-#scene{position:fixed;inset:0}canvas{display:block}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#101820;font-family:Arial,Helvetica,sans-serif;color:#e8f0f2;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#scene{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}
 .top{position:absolute;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .brand,.status,.mission{background:var(--panel);border:1px solid #6daeb044;backdrop-filter:blur(12px);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px #0005}
@@ -27,7 +27,7 @@
 .pad{width:132px;height:112px;position:relative;pointer-events:auto}
 .ctrl{position:absolute;width:42px;height:42px;border-radius:12px;background:#10252bc9;border:1px solid #8ad5d566;color:white;font-size:18px;display:grid;place-items:center;user-select:none}
 #forward{left:45px;top:0}#back{left:45px;bottom:0}#left{left:0;top:35px}#right{right:0;top:35px}
-#lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}#actions{display:flex;flex-direction:column;gap:6px;pointer-events:auto}.action{border:1px solid #8ad5d566;background:#10252bd9;color:#e8f0f2;border-radius:9px;padding:10px 12px;font-size:10px;font-weight:bold;touch-action:none}
+#lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}#actions{display:flex;flex-direction:column;gap:6px;pointer-events:auto}.action{border:1px solid #8ad5d566;background:#10252bd9;color:#e8f0f2;border-radius:9px;padding:10px 12px;font-size:10px;font-weight:bold;touch-action:none;min-width:94px}
 @media (pointer:coarse){#touch{display:flex}.mission{bottom:calc(env(safe-area-inset-bottom,10px) + 142px)}}\n/* Adaptación real a ambas orientaciones: no se bloquea el giro del dispositivo. */\n@media (orientation:landscape) and (max-height:520px){.top{left:10px;right:10px}.brand,.status{padding:7px 9px}.mission{left:auto;right:10px;bottom:10px;max-width:230px;font-size:10px;padding:8px 10px}#touch{padding:0 12px;bottom:8px}.pad{transform:scale(.82);transform-origin:bottom left}#lookhint{margin-right:4px;font-size:9px}.card{padding:18px;max-width:390px}.card h1{font-size:27px;margin:8px 0}.card p{font-size:12px;margin:7px 0}}\n@media (orientation:portrait) and (max-width:600px){.top{gap:6px}.brand,.status{padding:8px}.brand strong{font-size:11px}.brand small,.status small{font-size:8px}.status{font-size:10px}.mission{max-width:calc(100vw - 24px);font-size:11px}.pad{transform:scale(.9);transform-origin:bottom left}#lookhint{font-size:9px;max-width:112px;text-align:center}}
 </style>
 </head>
@@ -46,7 +46,7 @@
   <div class="ctrl" id="forward">▲</div><div class="ctrl" id="back">▼</div>
   <div class="ctrl" id="left">◀</div><div class="ctrl" id="right">▶</div>
  </div>
- <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div><div id="actions"><button class="action" id="sprint">CORRER</button><button class="action" id="crouch">AGACHARSE</button><button class="action" id="jump">SALTAR</button></div>
+ <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div><div id="actions"><button class="action" id="sprint">CORRER</button><button class="action" id="crouch">AGACHARSE</button><button class="action" id="jump">SALTAR</button><button class="action" id="cameraMode">CÁMARA: 3ª</button></div>
 </div>
 <div id="start">
  <div class="card">
@@ -153,35 +153,74 @@ const thumbL=joint(.045,gloveMat,-.31,-.9,-.94), thumbR=joint(.045,gloveMat,.31,
 const legL=limb(.12,.62,suitDark,-.19,-1.13,-.28), legR=limb(.12,.62,suitDark,.19,-1.13,-.28);
 const bootL=joint(.12,gloveMat,-.19,-1.43,-.38), bootR=joint(.12,gloveMat,.19,-1.43,-.38);
 const bodyParts=[chest,vest,chestStripe,upperL,upperR,foreL,foreR,elbowL,elbowR,handL,handR,thumbL,thumbR,legL,legR,bootL,bootR];
+const avatar=new THREE.Group();scene.add(avatar);
+const avatarSuit=mat(0x9b542b,.88),avatarPants=mat(0x303b40,.9),avatarBoot=mat(0x20282b,.9),avatarSkin=mat(0xb88968,.86),avatarVest=mat(0xd0a343,.8);
+function avatarBox(w,h,d,x,y,z,m){const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;avatar.add(q);return q}
+function avatarLimb(r,len,x,y,z,m){const q=new THREE.Mesh(new THREE.CylinderGeometry(r*.88,r,len,10),m);q.position.set(x,y,z);q.castShadow=true;avatar.add(q);return q}
+function avatarBall(r,x,y,z,m){const q=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);q.position.set(x,y,z);q.castShadow=true;avatar.add(q);return q}
+const avatarTorso=avatarBox(.58,.68,.3,0,1.22,0,avatarSuit);
+avatarBox(.5,.3,.025,0,1.25,-.164,avatarVest);
+const avatarHead=avatarBall(.19,0,1.76,0,avatarSkin);
+avatarBox(.38,.09,.34,0,1.92,0,avatarBoot);
+const avatarArmL=avatarLimb(.095,.58,-.39,1.25,0,avatarSuit),avatarArmR=avatarLimb(.095,.58,.39,1.25,0,avatarSuit);
+const avatarHandL=avatarBall(.085,-.4,.91,0,avatarBoot),avatarHandR=avatarBall(.085,.4,.91,0,avatarBoot);
+const avatarLegL=avatarLimb(.12,.72,-.17,.48,0,avatarPants),avatarLegR=avatarLimb(.12,.72,.17,.48,0,avatarPants);
+const avatarFootL=avatarBox(.18,.13,.34,-.17,.12,-.07,avatarBoot),avatarFootR=avatarBox(.18,.13,.34,.17,.12,-.07,avatarBoot);
 
-let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,walkBlend=0;
+
+let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,walkBlend=0;let cameraMode=1;const cameraNames=['1ª PERSONA','3ª PERSONA','HOMBRO'];
 function look(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ')}
 document.addEventListener('keydown',e=>keys[e.code]=true);document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(active&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){lastX=e.touches[0].clientX;lastY=e.touches[0].clientY}},{passive:true});
-renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length&&active){let t=e.touches[0],dx=t.clientX-lastX,dy=t.clientY-lastY;look(dx,dy);lastX=t.clientX;lastY=t.clientY}},{passive:true});
+let lookPointer=null;
+renderer.domElement.addEventListener('pointerdown',e=>{if(!active||e.pointerType==='mouse')return;lookPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(active&&lookPointer===e.pointerId){const dx=e.clientX-lastX,dy=e.clientY-lastY;look(dx,dy);lastX=e.clientX;lastY=e.clientY;}});
+function endLook(e){if(lookPointer===e.pointerId)lookPointer=null;}
+renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
+document.addEventListener('touchmove',e=>{if(active)e.preventDefault()},{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
+
 function bind(id,code){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[code]=false))}
 bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');bind('sprint','ShiftLeft');bind('crouch','ControlLeft');bind('jump','Space');
+document.getElementById('cameraMode').addEventListener('pointerdown',e=>e.stopPropagation());
+document.getElementById('cameraMode').onclick=()=>{cameraMode=(cameraMode+1)%3;document.getElementById('cameraMode').textContent='CÁMARA: '+['1ª','3ª','HOMBRO'][cameraMode];viewRig.visible=cameraMode===0;avatar.visible=cameraMode!==0;};
+
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
 if(active){
  let input=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)input.z-=1;if(keys.KeyS||keys.ArrowDown)input.z+=1;if(keys.KeyA||keys.ArrowLeft)input.x-=1;if(keys.KeyD||keys.ArrowRight)input.x+=1;
  if(input.lengthSq())input.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
- const sprint=keys.ShiftLeft||keys.ShiftRight;const crouch=keys.ControlLeft||keys.ControlRight;
- const maxSpeed=sprint?8.2:(crouch?2.1:5.1);const targetX=input.x*maxSpeed,targetZ=input.z*maxSpeed;
- velocity.x=THREE.MathUtils.damp(velocity.x,targetX,input.lengthSq()?9:7,dt);
- velocity.z=THREE.MathUtils.damp(velocity.z,targetZ,input.lengthSq()?9:7,dt);
+ const sprint=keys.ShiftLeft||keys.ShiftRight,crouch=keys.ControlLeft||keys.ControlRight;
+ const maxSpeed=sprint?7.2:(crouch?2:4.7),targetX=input.x*maxSpeed,targetZ=input.z*maxSpeed;
+ velocity.x=THREE.MathUtils.damp(velocity.x,targetX,input.lengthSq()?9:7,dt);velocity.z=THREE.MathUtils.damp(velocity.z,targetZ,input.lengthSq()?9:7,dt);
  camera.position.x+=velocity.x*dt;camera.position.z+=velocity.z*dt;
- if((keys.Space||keys.KeyJ)&&grounded){verticalSpeed=5.1;grounded=false}
+ if((keys.Space||keys.KeyJ)&&grounded){verticalSpeed=5;grounded=false}
  verticalSpeed-=14*dt;camera.position.y+=verticalSpeed*dt;
- const baseHeight=crouch?1.12:1.72;if(camera.position.y<=baseHeight){camera.position.y=baseHeight;verticalSpeed=0;grounded=true}
+ const floorY=crouch?1.12:1.72;if(camera.position.y<=floorY){camera.position.y=floorY;verticalSpeed=0;grounded=true}
  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,57.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-150,80);
- const horizontalSpeed=Math.hypot(velocity.x,velocity.z);const moving=horizontalSpeed>.35;stepPhase+=dt*(moving?(sprint?13:9):1.2);
- walkBlend=THREE.MathUtils.damp(walkBlend,moving?1:0,9,dt);
+ const speed=Math.hypot(velocity.x,velocity.z),moving=speed>.3;stepPhase+=dt*(moving?(sprint?13:9):1.2);walkBlend=THREE.MathUtils.damp(walkBlend,moving?1:0,9,dt);
  const bob=Math.sin(stepPhase*2)*.018*walkBlend;
- viewRig.position.y=bob-(crouch ? 0.17 : 0)+(grounded?0:Math.sin(t*7)*.012);
+ const playerPos=new THREE.Vector3(camera.position.x,0,camera.position.z);
+ avatar.position.copy(playerPos);avatar.rotation.y=yaw;avatar.visible=cameraMode!==0;viewRig.visible=cameraMode===0;
+ avatar.position.y=crouch?-.38:0;
+ avatarArmL.rotation.x=Math.sin(stepPhase)*.48*walkBlend;avatarArmR.rotation.x=-Math.sin(stepPhase)*.48*walkBlend;
+ avatarLegL.rotation.x=-Math.sin(stepPhase)*.58*walkBlend;avatarLegR.rotation.x=Math.sin(stepPhase)*.58*walkBlend;
+ avatarFootL.rotation.x=avatarLegL.rotation.x*.45;avatarFootR.rotation.x=avatarLegR.rotation.x*.45;
+ avatarTorso.rotation.z=-velocity.x*.025;avatarHead.rotation.y=Math.sin(t*.7)*.035;
+ if(cameraMode===0){camera.position.y=floorY+bob;camera.rotation.set(pitch,yaw,0,'YXZ');}
+ else{
+  const shoulder=cameraMode===2?0.72:0;
+  const distance=cameraMode===2?2.45:5.2,height=cameraMode===2?2.05:2.65;
+  const backX=Math.sin(yaw)*distance,backZ=Math.cos(yaw)*distance;
+  const target=new THREE.Vector3(playerPos.x,1.35+(crouch?-.25:0),playerPos.z);
+  const desired=new THREE.Vector3(playerPos.x+backX+Math.cos(yaw)*shoulder,height,playerPos.z+backZ-Math.sin(yaw)*shoulder);
+  camera.position.lerp(desired,1-Math.exp(-8*dt));camera.lookAt(target.x+Math.sin(yaw)*pitch*.8,target.y+pitch*2,target.z-Math.cos(yaw)*pitch*.8);
+ }
+ viewRig.position.y=bob-(crouch?0.17:0)+(grounded?0:Math.sin(t*7)*.012);
  viewRig.rotation.z=THREE.MathUtils.damp(viewRig.rotation.z,-velocity.x*.018,5,dt);
  upperL.rotation.x=Math.sin(stepPhase)*.22*walkBlend;upperR.rotation.x=-Math.sin(stepPhase)*.22*walkBlend;
  foreL.rotation.x=-.12+Math.sin(stepPhase+1)*.16*walkBlend;foreR.rotation.x=-.12-Math.sin(stepPhase+1)*.16*walkBlend;
@@ -192,6 +231,7 @@ if(active){
 }
 renderer.render(scene,camera)} 
 animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight)});
+function resizeGame(){const w=window.innerWidth,h=window.innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setSize(w,h,false);}
+addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,180));resizeGame();
 </script>
 </body></html>
