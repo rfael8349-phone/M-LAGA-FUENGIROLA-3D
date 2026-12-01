@@ -28,7 +28,7 @@
 .ctrl{position:absolute;width:42px;height:42px;border-radius:12px;background:#10252bc9;border:1px solid #8ad5d566;color:white;font-size:18px;display:grid;place-items:center;user-select:none}
 #forward{left:45px;top:0}#back{left:45px;bottom:0}#left{left:0;top:35px}#right{right:0;top:35px}
 #lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}
-@media (pointer:coarse){#touch{display:flex}.mission{bottom:calc(env(safe-area-inset-bottom,10px) + 142px)}}
+@media (pointer:coarse){#touch{display:flex}.mission{bottom:calc(env(safe-area-inset-bottom,10px) + 142px)}}\n/* Adaptación real a ambas orientaciones: no se bloquea el giro del dispositivo. */\n@media (orientation:landscape) and (max-height:520px){.top{left:10px;right:10px}.brand,.status{padding:7px 9px}.mission{left:auto;right:10px;bottom:10px;max-width:230px;font-size:10px;padding:8px 10px}#touch{padding:0 12px;bottom:8px}.pad{transform:scale(.82);transform-origin:bottom left}#lookhint{margin-right:4px;font-size:9px}.card{padding:18px;max-width:390px}.card h1{font-size:27px;margin:8px 0}.card p{font-size:12px;margin:7px 0}}\n@media (orientation:portrait) and (max-width:600px){.top{gap:6px}.brand,.status{padding:8px}.brand strong{font-size:11px}.brand small,.status small{font-size:8px}.status{font-size:10px}.mission{max-width:calc(100vw - 24px);font-size:11px}.pad{transform:scale(.9);transform-origin:bottom left}#lookhint{font-size:9px;max-width:112px;text-align:center}}
 </style>
 </head>
 <body>
