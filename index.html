@@ -191,8 +191,10 @@ document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
 
 function bind(id,code){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[code]=false))}
 bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');bind('sprint','ShiftLeft');bind('crouch','ControlLeft');bind('jump','Space');
-document.getElementById('cameraMode').addEventListener('pointerdown',e=>e.stopPropagation());
-document.getElementById('cameraMode').onclick=()=>{cameraMode=(cameraMode+1)%3;document.getElementById('cameraMode').textContent='CÁMARA: '+['1ª','3ª','HOMBRO'][cameraMode];viewRig.visible=cameraMode===0;avatar.visible=cameraMode!==0;};
+const cameraButton=document.getElementById('cameraMode');
+cameraButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();});
+cameraButton.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();cameraMode=(cameraMode+1)%3;cameraButton.textContent=['CÁMARA: 1ª PERSONA','CÁMARA: 3ª PERSONA','CÁMARA: HOMBRO'][cameraMode];viewRig.visible=cameraMode===0;avatar.visible=cameraMode!==0;});
+cameraButton.textContent='CÁMARA: 1ª PERSONA';
 
 document.getElementById('screenMode').onclick=()=>{const el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen?.();return;}if(el.requestFullscreen){el.requestFullscreen({navigationUI:'hide'}).catch(()=>{document.getElementById('screenMode').textContent='AÑADIR A INICIO';});}else{document.getElementById('screenMode').textContent='AÑADIR A INICIO';alert('Safari en iPhone no permite poner una escena 3D en pantalla completa desde una página normal. Para verla sin las barras del navegador: toca Compartir, elige “Añadir a pantalla de inicio” y abre el juego desde el icono que aparecerá en tu pantalla.');}};
 document.addEventListener('fullscreenchange',()=>{document.getElementById('screenMode').textContent=document.fullscreenElement?'SALIR DE AMPLIAR':'AMPLIAR VISTA';resizeGame();});
@@ -219,15 +221,26 @@ if(active){
  avatarLegL.rotation.x=-Math.sin(stepPhase)*.58*walkBlend;avatarLegR.rotation.x=Math.sin(stepPhase)*.58*walkBlend;
  avatarFootL.rotation.x=avatarLegL.rotation.x*.45;avatarFootR.rotation.x=avatarLegR.rotation.x*.45;
  avatarTorso.rotation.z=-velocity.x*.025;avatarHead.rotation.y=Math.sin(t*.7)*.035;
- if(cameraMode===0){camera.position.set(playerPos.x,playerEyeHeight+bob,playerPos.z);camera.rotation.set(pitch,yaw,0,'YXZ');}
- else{
-  // Seguimiento GTA SA y cámara al hombro tipo survival horror, ambas orbitan al jugador y no lo desplazan.
-  const shoulder=cameraMode===2?0.92:0;
-  const distance=cameraMode===2?3.05:5.0,height=cameraMode===2?2.15:2.75;
-  const backX=Math.sin(yaw)*distance,backZ=Math.cos(yaw)*distance;
+ if(cameraMode===0){
+  // Primera persona: cámara a la altura de los ojos, con giro libre.
+  const eyeTarget=new THREE.Vector3(playerPos.x,playerEyeHeight+bob,playerPos.z);
+  camera.position.lerp(eyeTarget,1-Math.exp(-22*dt));
+  camera.rotation.set(pitch,yaw,0,'YXZ');
+ }else{
+  // Cámaras orbit orbitan alrededor del personaje: el ángulo vertical también mueve la cámara,
+  // no solo el punto al que mira. Esto evita que se clave en el suelo al mirar arriba/abajo.
+  const shoulder=cameraMode===2?0.82:0;
+  const distance=cameraMode===2?3.25:5.4;
   const target=new THREE.Vector3(playerPos.x,1.38+(crouch?-.25:0),playerPos.z);
-  const desired=new THREE.Vector3(playerPos.x+backX+Math.cos(yaw)*shoulder,height,playerPos.z+backZ-Math.sin(yaw)*shoulder);
-  camera.position.lerp(desired,1-Math.exp(-10*dt));camera.lookAt(target.x+Math.sin(yaw)*pitch*.8,target.y+pitch*1.5,target.z-Math.cos(yaw)*pitch*.8);
+  const orbitPitch=THREE.MathUtils.clamp(pitch,-0.72,0.82);
+  const horizontal=distance*Math.cos(orbitPitch);
+  const desired=new THREE.Vector3(
+   playerPos.x+Math.sin(yaw)*horizontal+Math.cos(yaw)*shoulder,
+   target.y+Math.sin(orbitPitch)*distance,
+   playerPos.z+Math.cos(yaw)*horizontal-Math.sin(yaw)*shoulder
+  );
+  camera.position.lerp(desired,1-Math.exp(-12*dt));
+  camera.lookAt(target);
  }
  viewRig.position.y=bob-(crouch?0.12:0)+(grounded?0:Math.sin(t*7)*.012);
  viewRig.rotation.z=THREE.MathUtils.damp(viewRig.rotation.z,-velocity.x*.018,5,dt);
