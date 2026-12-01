@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>COSTASUR RAIL — Málaga · Fuengirola 3D</title>
+<style>
+:root{color-scheme:dark;--cyan:#76d7dc;--panel:rgba(8,18,25,.86)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,Helvetica,sans-serif;color:#e8f0f2;touch-action:none}
+#scene{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none}
+.top{position:absolute;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand,.status,.mission{background:var(--panel);border:1px solid #6daeb044;backdrop-filter:blur(12px);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px #0005}
+.brand strong{display:block;letter-spacing:2px;color:var(--cyan);font-size:13px}.brand small,.status small{color:#aabdc4;font-size:10px;letter-spacing:1px}
+.status{text-align:right;font-size:12px;line-height:1.55}.status b{color:var(--cyan)}
+.mission{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,10px) + 12px);max-width:290px;font-size:12px;line-height:1.5}
+.mission b{color:var(--cyan);display:block;margin-bottom:3px}
+#crosshair{position:absolute;left:50%;top:50%;width:12px;height:12px;transform:translate(-50%,-50%);opacity:.7}
+#crosshair:before,#crosshair:after{content:"";position:absolute;background:#d9f6f5}#crosshair:before{width:12px;height:1px;top:5px}#crosshair:after{height:12px;width:1px;left:5px}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#07131beF,#10252be0);z-index:5;padding:20px}
+.card{width:min(440px,100%);background:rgba(9,20,27,.94);border:1px solid #78cbd355;border-radius:16px;padding:24px;box-shadow:0 20px 70px #0009}
+.logo{font-size:12px;letter-spacing:4px;color:var(--cyan);font-weight:bold}.card h1{font-size:clamp(25px,7vw,36px);line-height:1.05;margin:12px 0}.card p{color:#b6c8ce;font-size:14px;line-height:1.55}
+.card button{width:100%;border:0;border-radius:9px;padding:15px;background:var(--cyan);color:#092027;font-size:14px;font-weight:bold;letter-spacing:1px;margin-top:12px}
+.note{font-size:11px!important;color:#78939c!important}
+#touch{position:fixed;inset:auto 0 calc(env(safe-area-inset-bottom,0px) + 16px);display:none;justify-content:space-between;align-items:end;padding:0 16px;pointer-events:none}
+.pad{width:132px;height:112px;position:relative;pointer-events:auto}
+.ctrl{position:absolute;width:42px;height:42px;border-radius:12px;background:#10252bc9;border:1px solid #8ad5d566;color:white;font-size:18px;display:grid;place-items:center;user-select:none}
+#forward{left:45px;top:0}#back{left:45px;bottom:0}#left{left:0;top:35px}#right{right:0;top:35px}
+#lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}
+@media (pointer:coarse){#touch{display:flex}.mission{bottom:calc(env(safe-area-inset-bottom,10px) + 142px)}}
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud">
+ <div class="top">
+  <div class="brand"><strong>COSTASUR RAIL</strong><small>SIMULADOR FERROVIARIO · ANDALUCÍA</small></div>
+  <div class="status"><small>JORNADA 01 · ASPIRANTE</small><br><b>DEPÓSITO DE MÁLAGA</b><br>06:45 · TURNO DE MAÑANA</div>
+ </div>
+ <div id="crosshair"></div>
+ <div class="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora el depósito y familiarízate con las instalaciones. Tu carrera comienza aquí.</div>
+</div>
+<div id="touch">
+ <div class="pad">
+  <div class="ctrl" id="forward">▲</div><div class="ctrl" id="back">▼</div>
+  <div class="ctrl" id="left">◀</div><div class="ctrl" id="right">▶</div>
+ </div>
+ <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div>
+</div>
+<div id="start">
+ <div class="card">
+  <div class="logo">COSTASUR RAIL PRESENTA</div>
+  <h1>MÁLAGA<br>— FUENGIROLA 3D</h1>
+  <p>Tu primer día en el ferrocarril. Entra en las instalaciones, conoce tu puesto y comienza tu carrera desde cero.</p>
+  <p class="note">Prototipo inicial · Entorno 3D experimental. La ruta real, las estaciones y los sistemas de trabajo se desarrollarán progresivamente.</p>
+  <button id="enter">COMENZAR JORNADA</button>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const root=document.querySelector('#scene');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aabb0);scene.fog=new THREE.Fog(0x9aabb0,38,190);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);camera.position.set(0,1.72,10);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xc8e1eb,0x35312b,2.0));
+const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+function mat(color,roughness=0.85,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
+function box(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+const concrete=mat(0x777b78),asphalt=mat(0x343b3c),railmat=mat(0x737e80,.35,.8),wood=mat(0x514b40),wall=mat(0x777c78),dark=mat(0x222a2c),yellow=mat(0xd0a943),glass= new THREE.MeshStandardMaterial({color:0x72939a,roughness:.25,metalness:.2});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(260,260),asphalt);floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+const platform=box(7,.42,110,-7,.05,-35,concrete);platform.material=mat(0x777a76);
+box(7,.08,110,-7,.29,-35,yellow);
+for(let z=-90;z<25;z+=2.5){box(5,.16,.24,0,.03,z,wood);box(.13,.12,.12,-2.05,.17,z,railmat);box(.13,.12,.12,2.05,.17,z,railmat)}
+box(.16,.16,118,-2.05,.2,-33,railmat);box(.16,.16,118,2.05,.2,-33,railmat);
+for(let x of [-2.05,2.05]){box(.5,.12,120,x,-.01,-33,dark)}
+// Station building and service structures
+box(18,5,12,-16,2.5,5,wall);box(18,.35,12,-16,5.15,5,dark);
+for(let x=-23;x<=-9;x+=4)box(.12,2.1,.2,x,2.7,-1,glass);
+box(2.2,3.2,.3,-16,1.9,-1.05,dark);
+for(let x=-23;x<=-9;x+=7){box(.18,4,.18,x,2,-4,dark);box(6,.12,.12,x+3,4,-4,dark)}
+// depot sheds and industrial silhouettes
+for(let i=0;i<8;i++){let x=12+(i%4)*12,z=-28-Math.floor(i/4)*24;box(8,5,12,x,2.5,z,wall);box(8,.3,12,x,5.15,z,dark);box(2.5,3,.18,x,1.8,z+6.1,glass)}
+// overhead catenary poles and wires
+for(let z=-90;z<22;z+=15){for(let x of [-4.5,4.5]){box(.22,8,.22,x,4,z,dark);box(9,.16,.16,0,7.7,z,dark)}}
+const wiremat=new THREE.MeshStandardMaterial({color:0x434b4c,metalness:.7,roughness:.4});
+for(let x of [-1.4,1.4]){const pts=[new THREE.Vector3(x,7.6,-95),new THREE.Vector3(x,7.6,30)];const g=new THREE.BufferGeometry().setFromPoints(pts);scene.add(new THREE.Line(g,wiremat))}
+for(let i=0;i<24;i++){let x=(Math.random()-.5)*95,z=-100+Math.random()*150;let h=5+Math.random()*20;box(5+Math.random()*8,h,5+Math.random()*8,x,h/2-0.1,z,mat(i%3?0x626d70:0x777b77))}
+const train= new THREE.Group();scene.add(train);train.position.set(0,0,-18);
+box(4,3.1,18,0,1.75,0,mat(0x243b43,.55,.3));box(4.05,.7,18,0,3.25,0,mat(0x18272c,.45,.4));
+for(let z=-7;z<=7;z+=3.5){box(.04,1.05,1.9,-2.02,2,z,glass);box(.04,1.05,1.9,2.02,2,z,glass)}
+box(4.1,.18,18,0,.35,0,yellow);
+for(let z of [-6,6])for(let x of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.18,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);train.add(wheel)}
+// distant hills
+for(let i=0;i<18;i++){let h=15+Math.random()*25;let hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*15,h,5),mat(0x65746f));hill.position.set(-100+i*12,h/2-2,-125-Math.random()*35);scene.add(hill)}
+let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;
+function look(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ')}
+document.addEventListener('keydown',e=>keys[e.code]=true);document.addEventListener('keyup',e=>keys[e.code]=false);
+renderer.domElement.addEventListener('click',()=>{if(active&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
+renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){lastX=e.touches[0].clientX;lastY=e.touches[0].clientY}},{passive:true});
+renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length&&active){let t=e.touches[0],dx=t.clientX-lastX,dy=t.clientY-lastY;look(dx,dy);lastX=t.clientX;lastY=t.clientY}},{passive:true});
+function bind(id,code){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[code]=false))}
+bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');
+document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active){let dir=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)dir.z-=1;if(keys.KeyS||keys.ArrowDown)dir.z+=1;if(keys.KeyA||keys.ArrowLeft)dir.x-=1;if(keys.KeyD||keys.ArrowRight)dir.x+=1;if(dir.lengthSq()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5)}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,38);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-105,24);camera.position.y=1.72;}renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
