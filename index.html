@@ -39,7 +39,7 @@
   <div class="status"><small>JORNADA 01 · ASPIRANTE</small><br><b>DEPÓSITO DE MÁLAGA</b><br>06:45 · TURNO DE MAÑANA</div>
  </div>
  <div id="crosshair"></div>
- <div class="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora las instalaciones y descubre el paseo costero y la playa. Esta primera zona es una demostración del futuro mundo abierto.</div>
+ <div class="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora la estación y sus alrededores. WASD / controles táctiles: caminar · Mayús: correr · Ctrl: agacharse · Espacio: saltar.</div>
 </div>
 <div id="touch">
  <div class="pad">
@@ -61,7 +61,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 const root=document.querySelector('#scene');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aabb0);scene.fog=new THREE.Fog(0x9aabb0,38,190);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);camera.position.set(0,1.72,10);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,500);camera.position.set(0,1.72,10);scene.add(camera);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc8e1eb,0x35312b,2.0));
@@ -181,7 +181,7 @@ if(active){
  const horizontalSpeed=Math.hypot(velocity.x,velocity.z);const moving=horizontalSpeed>.35;stepPhase+=dt*(moving?(sprint?13:9):1.2);
  walkBlend=THREE.MathUtils.damp(walkBlend,moving?1:0,9,dt);
  const bob=Math.sin(stepPhase*2)*.018*walkBlend;
- viewRig.position.y=bob-(crouch?.17:0)+(grounded?0:Math.sin(t*7)*.012);
+ viewRig.position.y=bob-(crouch ? 0.17 : 0)+(grounded?0:Math.sin(t*7)*.012);
  viewRig.rotation.z=THREE.MathUtils.damp(viewRig.rotation.z,-velocity.x*.018,5,dt);
  upperL.rotation.x=Math.sin(stepPhase)*.22*walkBlend;upperR.rotation.x=-Math.sin(stepPhase)*.22*walkBlend;
  foreL.rotation.x=-.12+Math.sin(stepPhase+1)*.16*walkBlend;foreR.rotation.x=-.12-Math.sin(stepPhase+1)*.16*walkBlend;
