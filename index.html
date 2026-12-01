@@ -39,7 +39,7 @@
   <div class="status"><small>JORNADA 01 · ASPIRANTE</small><br><b>DEPÓSITO DE MÁLAGA</b><br>06:45 · TURNO DE MAÑANA</div>
  </div>
  <div id="crosshair"></div>
- <div class="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora el depósito y familiarízate con las instalaciones. Tu carrera comienza aquí.</div>
+ <div class="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora las instalaciones y descubre el paseo costero y la playa. Esta primera zona es una demostración del futuro mundo abierto.</div>
 </div>
 <div id="touch">
  <div class="pad">
@@ -53,7 +53,7 @@
   <div class="logo">COSTASUR RAIL PRESENTA</div>
   <h1>MÁLAGA<br>— FUENGIROLA 3D</h1>
   <p>Tu primer día en el ferrocarril. Entra en las instalaciones, conoce tu puesto y comienza tu carrera desde cero.</p>
-  <p class="note">Prototipo inicial · Entorno 3D experimental. La ruta real, las estaciones y los sistemas de trabajo se desarrollarán progresivamente.</p>
+  <p class="note">Prototipo inicial · Zona costera experimental. La geografía exacta y el recorrido real se incorporarán por etapas.</p>
   <button id="enter">COMENZAR JORNADA</button>
  </div>
 </div>
@@ -92,6 +92,24 @@ box(4,3.1,18,0,1.75,0,mat(0x243b43,.55,.3));box(4.05,.7,18,0,3.25,0,mat(0x18272c
 for(let z=-7;z<=7;z+=3.5){box(.04,1.05,1.9,-2.02,2,z,glass);box(.04,1.05,1.9,2.02,2,z,glass)}
 box(4.1,.18,18,0,.35,0,yellow);
 for(let z of [-6,6])for(let x of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.18,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);train.add(wheel)}
+
+// --- Primera zona costera explorable (escala de prototipo, no cartografía final) ---
+const sand=mat(0xc5ad7d), promenade=mat(0xaaa99a), palmTrunk=mat(0x6a5138), leafMat=mat(0x3c7254);
+const beach=new THREE.Mesh(new THREE.PlaneGeometry(16,250),sand);beach.rotation.x=-Math.PI/2;beach.position.set(51,-.015,-35);beach.receiveShadow=true;scene.add(beach);
+const paseo=new THREE.Mesh(new THREE.PlaneGeometry(5,250),promenade);paseo.rotation.x=-Math.PI/2;paseo.position.set(41,-.005,-35);paseo.receiveShadow=true;scene.add(paseo);
+for(let z=-145;z<80;z+=22){
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,5,7),palmTrunk);trunk.position.set(42.8,2.5,z);trunk.castShadow=true;scene.add(trunk);
+ for(let a=0;a<6;a++){const leaf=new THREE.Mesh(new THREE.ConeGeometry(.38,4,5),leafMat);leaf.position.set(42.8+Math.cos(a*Math.PI/3)*1.25,5.1,z+Math.sin(a*Math.PI/3)*1.25);leaf.rotation.z=Math.PI/2-Math.cos(a*Math.PI/3)*.35;leaf.rotation.x=Math.sin(a*Math.PI/3)*.35;scene.add(leaf)}
+}
+// Bancos y farolas del paseo
+for(let z=-130;z<70;z+=28){box(2,.18,.55,39,.65,z,wood);box(.12,3,.12,37.7,1.5,z-2,dark);box(.8,.12,.8,37.7,3,z-2,yellow)}
+// Agua con ondulación geométrica ligera para mantener buen rendimiento móvil
+const waterGeo=new THREE.PlaneGeometry(120,260,70,100);waterGeo.rotateX(-Math.PI/2);
+const waterMat=new THREE.MeshStandardMaterial({color:0x167b9a,roughness:.24,metalness:.18,transparent:false});
+const sea=new THREE.Mesh(waterGeo,waterMat);sea.position.set(119,-.055,-35);sea.receiveShadow=false;scene.add(sea);
+const seaBase=waterGeo.attributes.position.array.slice();
+function updateSea(t){const p=waterGeo.attributes.position;for(let i=0;i<p.count;i++){const x=seaBase[i*3],z=seaBase[i*3+2];p.setY(i,seaBase[i*3+1]+Math.sin(x*.17+t*1.25)*.10+Math.sin(z*.11-t*.8)*.055)}p.needsUpdate=true;waterGeo.computeVertexNormals()}
+
 // distant hills
 for(let i=0;i<18;i++){let h=15+Math.random()*25;let hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*15,h,5),mat(0x65746f));hill.position.set(-100+i*12,h/2-2,-125-Math.random()*35);scene.add(hill)}
 let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;
@@ -105,7 +123,7 @@ function bind(id,code){let el=document.getElementById(id);el.addEventListener('p
 bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);if(active){let dir=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)dir.z-=1;if(keys.KeyS||keys.ArrowDown)dir.z+=1;if(keys.KeyA||keys.ArrowLeft)dir.x-=1;if(keys.KeyD||keys.ArrowRight)dir.x+=1;if(dir.lengthSq()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5)}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,38);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-105,24);camera.position.y=1.72;}renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);updateSea(clock.elapsedTime);if(active){let dir=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)dir.z-=1;if(keys.KeyS||keys.ArrowDown)dir.z+=1;if(keys.KeyA||keys.ArrowLeft)dir.x-=1;if(keys.KeyD||keys.ArrowRight)dir.x+=1;if(dir.lengthSq()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5)}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,145);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-150,80);camera.position.y=1.72;}renderer.render(scene,camera)}
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight)});
 </script>
