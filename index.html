@@ -107,10 +107,21 @@ for(let z=-42;z<=12;z+=18){
   box(7,.08,.12,-7,4.12,z-5.8,white);
 }
 box(5,.16,.22,-7,4.32,-35,roofMat);
+const platformLightMat=new THREE.MeshBasicMaterial({color:0xffe6b5});
+const platformLampMat=new THREE.MeshStandardMaterial({color:0xffe5b0,emissive:0xffc77a,emissiveIntensity:1.35});
+for(let z=-42;z<=12;z+=9){
+ box(4.8,.045,.34,-7,4.12,z,platformLightMat);
+ box(.16,.1,.4,-9.6,4.08,z,platformLampMat);
+}
+// Pavimento táctil longitudinal junto al borde del andén.
+const tactileMat=mat(0xc5ad73,.94,.02);
+box(.42,.035,106,-3.35,.275,-35,tactileMat);
+for(let z=-87;z<18;z+=.42)box(.42,.018,.055,-3.35,.302,z, yellow);
+
 const stationSign=box(5,.85,.18,-7,3.55,-8,signMat);
 const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=180;
 const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#12323a';signCtx.fillRect(0,0,1024,180);
-signCtx.fillStyle='#eaf2ed';signCtx.font='bold 76px Arial';signCtx.fillText('MÁLAGA CENTRO-ALAMEDA',28,116);
+signCtx.fillStyle='#eaf2ed';signCtx.font='bold 76px Arial';signCtx.fillText('DEPÓSITO COSTASUR',28,116);
 const signTexture=new THREE.CanvasTexture(signCanvas);stationSign.material=new THREE.MeshStandardMaterial({map:signTexture,roughness:.65});
 for(let z=-45;z<12;z+=14){
   box(2.1,.12,.65,-9,.72,z,wood);box(2.1,.12,.12,-9,1.05,z,wood);
