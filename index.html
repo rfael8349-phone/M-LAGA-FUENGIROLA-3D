@@ -27,7 +27,7 @@
 .pad{width:132px;height:112px;position:relative;pointer-events:auto}
 .ctrl{position:absolute;width:42px;height:42px;border-radius:12px;background:#10252bc9;border:1px solid #8ad5d566;color:white;font-size:18px;display:grid;place-items:center;user-select:none}
 #forward{left:45px;top:0}#back{left:45px;bottom:0}#left{left:0;top:35px}#right{right:0;top:35px}
-#lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}
+#lookhint{align-self:center;background:#10252bc9;padding:8px 10px;border-radius:8px;font-size:10px;color:#b8d2d6}#actions{display:flex;flex-direction:column;gap:6px;pointer-events:auto}.action{border:1px solid #8ad5d566;background:#10252bd9;color:#e8f0f2;border-radius:9px;padding:10px 12px;font-size:10px;font-weight:bold;touch-action:none}
 @media (pointer:coarse){#touch{display:flex}.mission{bottom:calc(env(safe-area-inset-bottom,10px) + 142px)}}\n/* Adaptación real a ambas orientaciones: no se bloquea el giro del dispositivo. */\n@media (orientation:landscape) and (max-height:520px){.top{left:10px;right:10px}.brand,.status{padding:7px 9px}.mission{left:auto;right:10px;bottom:10px;max-width:230px;font-size:10px;padding:8px 10px}#touch{padding:0 12px;bottom:8px}.pad{transform:scale(.82);transform-origin:bottom left}#lookhint{margin-right:4px;font-size:9px}.card{padding:18px;max-width:390px}.card h1{font-size:27px;margin:8px 0}.card p{font-size:12px;margin:7px 0}}\n@media (orientation:portrait) and (max-width:600px){.top{gap:6px}.brand,.status{padding:8px}.brand strong{font-size:11px}.brand small,.status small{font-size:8px}.status{font-size:10px}.mission{max-width:calc(100vw - 24px);font-size:11px}.pad{transform:scale(.9);transform-origin:bottom left}#lookhint{font-size:9px;max-width:112px;text-align:center}}
 </style>
 </head>
@@ -46,7 +46,7 @@
   <div class="ctrl" id="forward">▲</div><div class="ctrl" id="back">▼</div>
   <div class="ctrl" id="left">◀</div><div class="ctrl" id="right">▶</div>
  </div>
- <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div>
+ <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div><div id="actions"><button class="action" id="sprint">CORRER</button><button class="action" id="crouch">AGACHARSE</button><button class="action" id="jump">SALTAR</button></div>
 </div>
 <div id="start">
  <div class="card">
@@ -162,7 +162,7 @@ document.addEventListener('mousemove',e=>{if(document.pointerLockElement===rende
 renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length){lastX=e.touches[0].clientX;lastY=e.touches[0].clientY}},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{if(e.touches.length&&active){let t=e.touches[0],dx=t.clientX-lastX,dy=t.clientY-lastY;look(dx,dy);lastX=t.clientX;lastY=t.clientY}},{passive:true});
 function bind(id,code){let el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.preventDefault();keys[code]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>keys[code]=false))}
-bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');
+bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');bind('sprint','ShiftLeft');bind('crouch','ControlLeft');bind('jump','Space');
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
