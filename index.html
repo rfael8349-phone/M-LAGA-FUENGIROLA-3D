@@ -80,6 +80,30 @@ box(18,5,12,-16,2.5,5,wall);box(18,.35,12,-16,5.15,5,dark);
 for(let x=-23;x<=-9;x+=4)box(.12,2.1,.2,x,2.7,-1,glass);
 box(2.2,3.2,.3,-16,1.9,-1.05,dark);
 for(let x=-23;x<=-9;x+=7){box(.18,4,.18,x,2,-4,dark);box(6,.12,.12,x+3,4,-4,dark)}
+
+// Detalle de estación: marquesina, señalética, bancos y máquinas de billetes
+const roofMat=mat(0x343d40,.72,.28), signMat=mat(0x12323a,.5,.15), white=mat(0xd8ded9,.7);
+for(let z=-42;z<=12;z+=18){
+  box(.22,4.2,.22,-10.5,2.1,z,roofMat);
+  box(7,.18,12,-7,4.25,z,roofMat);
+  box(7,.08,.12,-7,4.12,z-5.8,white);
+}
+box(5,.16,.22,-7,4.32,-35,roofMat);
+const stationSign=box(5,.85,.18,-7,3.55,-8,signMat);
+const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=180;
+const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#12323a';signCtx.fillRect(0,0,1024,180);
+signCtx.fillStyle='#eaf2ed';signCtx.font='bold 76px Arial';signCtx.fillText('MÁLAGA CENTRO-ALAMEDA',28,116);
+const signTexture=new THREE.CanvasTexture(signCanvas);stationSign.material=new THREE.MeshStandardMaterial({map:signTexture,roughness:.65});
+for(let z=-45;z<12;z+=14){
+  box(2.1,.12,.65,-9,.72,z,wood);box(2.1,.12,.12,-9,1.05,z,wood);
+}
+for(let z=-38;z<10;z+=16){
+  box(.85,1.7,.65,-3.9,.85,z,mat(0x17616a,.45,.2));
+  box(.72,.72,.05,-3.9,1.15,z-.34,glass);
+}
+box(2.6,2.1,.12,-12.7,1.05,-2,signMat);
+box(2.35,.14,.08,-12.7,1.72,-2,white);
+
 // depot sheds and industrial silhouettes
 for(let i=0;i<8;i++){let x=12+(i%4)*12,z=-28-Math.floor(i/4)*24;box(8,5,12,x,2.5,z,wall);box(8,.3,12,x,5.15,z,dark);box(2.5,3,.18,x,1.8,z+6.1,glass)}
 // overhead catenary poles and wires
@@ -112,7 +136,25 @@ function updateSea(t){const p=waterGeo.attributes.position;for(let i=0;i<p.count
 
 // distant hills
 for(let i=0;i<18;i++){let h=15+Math.random()*25;let hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*15,h,5),mat(0x65746f));hill.position.set(-100+i*12,h/2-2,-125-Math.random()*35);scene.add(hill)}
-let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;
+
+// Cuerpo visible en primera persona: traje de trabajo original, animado proceduralmente
+const viewRig=new THREE.Group();camera.add(viewRig);
+const suitMat=mat(0xb65b25,.82), suitDark=mat(0x26343a,.75), gloveMat=mat(0x252d30,.88), strapMat=mat(0xd2a34a,.7);
+function limb(radius,length,material,x,y,z){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,length,10),material);mesh.position.set(x,y,z);mesh.castShadow=false;viewRig.add(mesh);return mesh}
+function joint(radius,material,x,y,z){const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),material);mesh.position.set(x,y,z);viewRig.add(mesh);return mesh}
+const chest=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.25),suitMat);chest.position.set(0,-.79,-.48);viewRig.add(chest);
+const vest=new THREE.Mesh(new THREE.BoxGeometry(.48,.29,.035),suitDark);vest.position.set(0,-.78,-.337);viewRig.add(vest);
+const chestStripe=new THREE.Mesh(new THREE.BoxGeometry(.38,.035,.012),strapMat);chestStripe.position.set(0,-.72,-.315);viewRig.add(chestStripe);
+const upperL=limb(.105,.43,suitMat,-.34,-.42,-.57), upperR=limb(.105,.43,suitMat,.34,-.42,-.57);
+const foreL=limb(.082,.38,suitMat,-.39,-.68,-.78), foreR=limb(.082,.38,suitMat,.39,-.68,-.78);
+const elbowL=joint(.09,suitDark,-.37,-.61,-.65), elbowR=joint(.09,suitDark,.37,-.61,-.65);
+const handL=joint(.105,gloveMat,-.4,-.88,-.9), handR=joint(.105,gloveMat,.4,-.88,-.9);
+const thumbL=joint(.045,gloveMat,-.31,-.9,-.94), thumbR=joint(.045,gloveMat,.31,-.9,-.94);
+const legL=limb(.12,.62,suitDark,-.19,-1.13,-.28), legR=limb(.12,.62,suitDark,.19,-1.13,-.28);
+const bootL=joint(.12,gloveMat,-.19,-1.43,-.38), bootR=joint(.12,gloveMat,.19,-1.43,-.38);
+const bodyParts=[chest,vest,chestStripe,upperL,upperR,foreL,foreR,elbowL,elbowR,handL,handR,thumbL,thumbR,legL,legR,bootL,bootR];
+
+let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,walkBlend=0;
 function look(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ')}
 document.addEventListener('keydown',e=>keys[e.code]=true);document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(active&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
@@ -123,7 +165,32 @@ function bind(id,code){let el=document.getElementById(id);el.addEventListener('p
 bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','KeyD');
 document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
-function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);updateSea(clock.elapsedTime);if(active){let dir=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)dir.z-=1;if(keys.KeyS||keys.ArrowDown)dir.z+=1;if(keys.KeyA||keys.ArrowLeft)dir.x-=1;if(keys.KeyD||keys.ArrowRight)dir.x+=1;if(dir.lengthSq()){dir.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.addScaledVector(dir,dt*5)}camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,57.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-150,80);camera.position.y=1.72;}renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
+if(active){
+ let input=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)input.z-=1;if(keys.KeyS||keys.ArrowDown)input.z+=1;if(keys.KeyA||keys.ArrowLeft)input.x-=1;if(keys.KeyD||keys.ArrowRight)input.x+=1;
+ if(input.lengthSq())input.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const sprint=keys.ShiftLeft||keys.ShiftRight;const crouch=keys.ControlLeft||keys.ControlRight;
+ const maxSpeed=sprint?8.2:(crouch?2.1:5.1);const targetX=input.x*maxSpeed,targetZ=input.z*maxSpeed;
+ velocity.x=THREE.MathUtils.damp(velocity.x,targetX,input.lengthSq()?9:7,dt);
+ velocity.z=THREE.MathUtils.damp(velocity.z,targetZ,input.lengthSq()?9:7,dt);
+ camera.position.x+=velocity.x*dt;camera.position.z+=velocity.z*dt;
+ if((keys.Space||keys.KeyJ)&&grounded){verticalSpeed=5.1;grounded=false}
+ verticalSpeed-=14*dt;camera.position.y+=verticalSpeed*dt;
+ const baseHeight=crouch?1.12:1.72;if(camera.position.y<=baseHeight){camera.position.y=baseHeight;verticalSpeed=0;grounded=true}
+ camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,57.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-150,80);
+ const horizontalSpeed=Math.hypot(velocity.x,velocity.z);const moving=horizontalSpeed>.35;stepPhase+=dt*(moving?(sprint?13:9):1.2);
+ walkBlend=THREE.MathUtils.damp(walkBlend,moving?1:0,9,dt);
+ const bob=Math.sin(stepPhase*2)*.018*walkBlend;
+ viewRig.position.y=bob-(crouch?.17:0)+(grounded?0:Math.sin(t*7)*.012);
+ viewRig.rotation.z=THREE.MathUtils.damp(viewRig.rotation.z,-velocity.x*.018,5,dt);
+ upperL.rotation.x=Math.sin(stepPhase)*.22*walkBlend;upperR.rotation.x=-Math.sin(stepPhase)*.22*walkBlend;
+ foreL.rotation.x=-.12+Math.sin(stepPhase+1)*.16*walkBlend;foreR.rotation.x=-.12-Math.sin(stepPhase+1)*.16*walkBlend;
+ handL.position.y=-.88+Math.sin(stepPhase+1)*.045*walkBlend;handR.position.y=-.88-Math.sin(stepPhase+1)*.045*walkBlend;
+ legL.rotation.x=Math.sin(stepPhase)*.34*walkBlend;legR.rotation.x=-Math.sin(stepPhase)*.34*walkBlend;
+ bootL.position.y=-1.43+Math.max(0,Math.sin(stepPhase))*.09*walkBlend;bootR.position.y=-1.43+Math.max(0,-Math.sin(stepPhase))*.09*walkBlend;
+ chest.rotation.x=grounded?Math.sin(stepPhase*2)*.012*walkBlend:0;
+}
+renderer.render(scene,camera)} 
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight)});
 </script>
