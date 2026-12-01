@@ -45,7 +45,7 @@
 <div id="hud">
  <div class="top">
   <div class="brand"><strong>COSTASUR RAIL</strong><small>SIMULADOR FERROVIARIO · ANDALUCÍA</small></div>
-  <div class="status"><small>JORNADA 01 · ASPIRANTE</small><br><b>DEPÓSITO DE MÁLAGA</b><br>06:45 · TURNO DE MAÑANA</div>
+  <div class="status" id="statusText"><small>JORNADA 01 · ASPIRANTE</small><br><b>DEPÓSITO DE MÁLAGA</b><br>06:45 · TURNO DE MAÑANA</div>
  </div>
  <div id="crosshair"></div>
  <div class="mission" id="mission"><b>PRIMER DÍA · BIENVENIDO</b>Explora las instalaciones. Acércate al tren para subir y conducirlo. WASD / controles táctiles: caminar · Mayús: correr · Espacio: saltar.</div>
@@ -205,7 +205,7 @@ refreshRole();let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,
 function look(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ')}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)toggleTrain();if(e.code==='KeyF'&&!e.repeat&&aboardTrain&&roleIndex!==1){seated=!seated;seatButton.textContent=seated?'VIAJAR DE PIE':'SENTARSE';}});document.addEventListener('keyup',e=>keys[e.code]=false);
  function toggleTrain(){if(!active)return;if(aboardTrain){aboardTrain=false;seated=false;seatButton.style.display='none';playerPosition.set(train.position.x+3,0,train.position.z+7);velocity.set(0,0,0);trainAction.textContent='SUBIR AL TREN · E';mission.innerHTML='<b>'+roles[roleIndex].name+'</b>Has bajado del convoy. '+roles[roleIndex].task;return;}
- const d=Math.hypot(playerPosition.x-train.position.x,playerPosition.z-train.position.z);if(d<13){aboardTrain=true;trainSpeed=0;seated=roleIndex!==1;playerPosition.set(train.position.x,0,train.position.z+7);yaw=0;pitch=0;trainAction.textContent='BAJAR DEL TREN · E';seatButton.style.display=roleIndex===1?'none':'block';seatButton.textContent=seated?'VIAJAR DE PIE':'SENTARSE';mission.innerHTML='<b>'+roles[roleIndex].name+' · A BORDO</b>'+roles[roleIndex].task+'<br>'+roles[roleIndex].controls;}}
+ const d=Math.hypot(playerPosition.x-train.position.x,playerPosition.z-train.position.z);if(d<13){aboardTrain=true;trainSpeed=0;seated=roleIndex!==1;playerPosition.set(train.position.x,0,train.position.z+(roleIndex===1?-6.8:7));yaw=0;pitch=0;trainAction.textContent='BAJAR DEL TREN · E';seatButton.style.display=roleIndex===1?'none':'block';seatButton.textContent=seated?'VIAJAR DE PIE':'SENTARSE';mission.innerHTML='<b>'+roles[roleIndex].name+' · A BORDO</b>'+roles[roleIndex].task+'<br>'+roles[roleIndex].controls;}}
  trainAction.addEventListener('click',e=>{e.preventDefault();toggleTrain();});
 renderer.domElement.addEventListener('click',()=>{if(active&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY)});
@@ -232,8 +232,9 @@ document.getElementById('enter').onclick=()=>{document.getElementById('start').s
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
 if(active){
+ const statusText=document.getElementById('statusText');statusText.innerHTML='<small>JORNADA 01 · '+roles[roleIndex].name+'</small><br><b>'+(aboardTrain?'A BORDO DEL CONVOY':'DEPÓSITO DE MÁLAGA')+'</b><br>'+(aboardTrain?'VELOCIDAD SIMULADA · '+Math.round(Math.abs(trainSpeed)*3.6)+' km/h':'TURNO DE MAÑANA · 06:45');
  const trainDistance=Math.hypot(playerPosition.x-train.position.x,playerPosition.z-train.position.z);trainAction.style.display=(aboardTrain||trainDistance<13)?"block":"none";
- if(aboardTrain){if(roleIndex===1){const throttle=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);trainSpeed=THREE.MathUtils.damp(trainSpeed,throttle*11,throttle?1.8:2.8,dt);}else{trainSpeed=THREE.MathUtils.damp(trainSpeed,6.2,1.2,dt);if(train.position.z<-140)trainSpeed=0;}train.position.z=THREE.MathUtils.clamp(train.position.z-trainSpeed*dt,-145,40);playerPosition.set(train.position.x+(seated?1.05:0),0,train.position.z+7);avatar.position.copy(playerPosition);avatar.rotation.y=0;avatar.visible=roleIndex!==1&&!seated;viewRig.visible=true;const eyeY=seated?1.55:2.2;camera.position.lerp(new THREE.Vector3(train.position.x+(seated?1.05:0),eyeY,train.position.z+8.2),1-Math.exp(-8*dt));camera.rotation.set(0,0,0,"YXZ");seatButton.style.display=roleIndex===1?'none':'block';}
+ if(aboardTrain){if(roleIndex===1){const throttle=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);trainSpeed=THREE.MathUtils.damp(trainSpeed,throttle*11,throttle?1.8:2.8,dt);}else{trainSpeed=THREE.MathUtils.damp(trainSpeed,6.2,1.2,dt);if(train.position.z<-140)trainSpeed=0;}train.position.z=THREE.MathUtils.clamp(train.position.z-trainSpeed*dt,-145,40);playerPosition.set(train.position.x+(seated?1.05:0),0,train.position.z+(roleIndex===1?-6.8:7));avatar.position.copy(playerPosition);avatar.rotation.y=0;avatar.visible=roleIndex!==1&&!seated;viewRig.visible=true;const eyeY=seated?1.55:2.2;const cabZ=roleIndex===1?-5.7:8.2;camera.position.lerp(new THREE.Vector3(train.position.x+(seated?1.05:0),eyeY,train.position.z+cabZ),1-Math.exp(-8*dt));camera.rotation.set(0,0,0,"YXZ");seatButton.style.display=roleIndex===1?'none':'block';}
  else {
  let input=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp)input.z-=1;if(keys.KeyS||keys.ArrowDown)input.z+=1;if(keys.KeyA||keys.ArrowLeft)input.x-=1;if(keys.KeyD||keys.ArrowRight)input.x+=1;
  if(input.lengthSq())input.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
