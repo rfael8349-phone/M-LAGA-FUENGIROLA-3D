@@ -2,13 +2,15 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,maximum-scale=1,minimum-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#101820">
 <title>COSTASUR RAIL — Málaga · Fuengirola 3D</title>
 <style>
 :root{color-scheme:dark;--cyan:#76d7dc;--panel:rgba(8,18,25,.86)}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:#101820;font-family:Arial,Helvetica,sans-serif;color:#e8f0f2;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#scene{position:fixed;inset:0;width:100%;height:100%;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:#101820;font-family:Arial,Helvetica,sans-serif;color:#e8f0f2;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}body{height:100vh;height:100dvh;height:-webkit-fill-available;touch-action:pan-x pan-y}#scene{position:fixed;inset:0;width:100%;height:100%;height:100dvh;height:-webkit-fill-available;overflow:hidden;touch-action:none}canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud{position:fixed;inset:0;pointer-events:none}
 .top{position:absolute;top:env(safe-area-inset-top,12px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .brand,.status,.mission{background:var(--panel);border:1px solid #6daeb044;backdrop-filter:blur(12px);border-radius:10px;padding:10px 12px;box-shadow:0 8px 30px #0005}
@@ -46,7 +48,7 @@
   <div class="ctrl" id="forward">▲</div><div class="ctrl" id="back">▼</div>
   <div class="ctrl" id="left">◀</div><div class="ctrl" id="right">▶</div>
  </div>
- <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div><div id="actions"><button class="action" id="sprint">CORRER</button><button class="action" id="crouch">AGACHARSE</button><button class="action" id="jump">SALTAR</button><button class="action" id="cameraMode">CÁMARA: 3ª</button></div>
+ <div id="lookhint">DESLIZA LA PANTALLA<br>PARA MIRAR</div><div id="actions"><button class="action" id="sprint">CORRER</button><button class="action" id="crouch">AGACHARSE</button><button class="action" id="jump">SALTAR</button><button class="action" id="cameraMode">CÁMARA: 3ª</button><button class="action" id="screenMode">AMPLIAR VISTA</button></div>
 </div>
 <div id="start">
  <div class="card">
@@ -178,7 +180,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{if(!active||e.pointerType
 renderer.domElement.addEventListener('pointermove',e=>{if(active&&lookPointer===e.pointerId){const dx=e.clientX-lastX,dy=e.clientY-lastY;look(dx,dy);lastX=e.clientX;lastY=e.clientY;}});
 function endLook(e){if(lookPointer===e.pointerId)lookPointer=null;}
 renderer.domElement.addEventListener('pointerup',endLook);renderer.domElement.addEventListener('pointercancel',endLook);
-document.addEventListener('touchmove',e=>{if(active)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(active && e.target.closest('#scene'))e.preventDefault()},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturechange',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
@@ -188,7 +190,7 @@ bind('forward','KeyW');bind('back','KeyS');bind('left','KeyA');bind('right','Key
 document.getElementById('cameraMode').addEventListener('pointerdown',e=>e.stopPropagation());
 document.getElementById('cameraMode').onclick=()=>{cameraMode=(cameraMode+1)%3;document.getElementById('cameraMode').textContent='CÁMARA: '+['1ª','3ª','HOMBRO'][cameraMode];viewRig.visible=cameraMode===0;avatar.visible=cameraMode!==0;};
 
-document.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
+document.getElementById('screenMode').onclick=()=>{const el=document.documentElement;if(document.fullscreenElement){document.exitFullscreen?.();return;}if(el.requestFullscreen){el.requestFullscreen({navigationUI:'hide'}).catch(()=>{document.getElementById('screenMode').textContent='AÑADIR A INICIO';});}else{document.getElementById('screenMode').textContent='AÑADIR A INICIO';document.getElementById('screenMode').title='En iPhone: Compartir → Añadir a pantalla de inicio. Abre el juego desde el nuevo icono para usarlo como app.';}};\ndocument.addEventListener('fullscreenchange',()=>{document.getElementById('screenMode').textContent=document.fullscreenElement?'SALIR DE AMPLIAR':'AMPLIAR VISTA';resizeGame();});\ndocument.getElementById('enter').onclick=()=>{document.getElementById('start').style.display='none';active=true;if(matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()};
 const clock=new THREE.Clock();
 function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);const t=clock.elapsedTime;updateSea(t);
 if(active){
@@ -231,7 +233,7 @@ if(active){
 }
 renderer.render(scene,camera)} 
 animate();
-function resizeGame(){const w=window.innerWidth,h=window.innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setSize(w,h,false);}
-addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,180));resizeGame();
+function resizeGame(){const w=Math.max(1,document.documentElement.clientWidth||window.innerWidth),h=Math.max(1,window.visualViewport?.height||window.innerHeight);root.style.width=w+'px';root.style.height=h+'px';camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.35));renderer.setSize(w,h,false);}
+addEventListener('resize',resizeGame);window.visualViewport?.addEventListener('resize',resizeGame);addEventListener('orientationchange',()=>setTimeout(resizeGame,220));resizeGame();
 </script>
 </body></html>
