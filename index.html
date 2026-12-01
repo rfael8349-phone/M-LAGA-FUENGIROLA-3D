@@ -143,21 +143,22 @@ function updateSea(t){const p=waterGeo.attributes.position;for(let i=0;i<p.count
 for(let i=0;i<18;i++){let h=15+Math.random()*25;let hill=new THREE.Mesh(new THREE.ConeGeometry(15+Math.random()*15,h,5),mat(0x65746f));hill.position.set(-100+i*12,h/2-2,-125-Math.random()*35);scene.add(hill)}
 
 // Cuerpo visible en primera persona: traje de trabajo original, animado proceduralmente
-const viewRig=new THREE.Group();camera.add(viewRig);
+const viewRig=new THREE.Group();camera.add(viewRig);viewRig.renderOrder=2;
 const suitMat=mat(0xb65b25,.82), suitDark=mat(0x26343a,.75), gloveMat=mat(0x252d30,.88), strapMat=mat(0xd2a34a,.7);
 function limb(radius,length,material,x,y,z){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,length,10),material);mesh.position.set(x,y,z);mesh.castShadow=false;viewRig.add(mesh);return mesh}
 function joint(radius,material,x,y,z){const mesh=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),material);mesh.position.set(x,y,z);viewRig.add(mesh);return mesh}
-const chest=new THREE.Mesh(new THREE.BoxGeometry(.62,.42,.25),suitMat);chest.position.set(0,-.79,-.48);viewRig.add(chest);
-const vest=new THREE.Mesh(new THREE.BoxGeometry(.48,.29,.035),suitDark);vest.position.set(0,-.78,-.337);viewRig.add(vest);
-const chestStripe=new THREE.Mesh(new THREE.BoxGeometry(.38,.035,.012),strapMat);chestStripe.position.set(0,-.72,-.315);viewRig.add(chestStripe);
-const upperL=limb(.105,.43,suitMat,-.34,-.42,-.57), upperR=limb(.105,.43,suitMat,.34,-.42,-.57);
-const foreL=limb(.082,.38,suitMat,-.39,-.68,-.78), foreR=limb(.082,.38,suitMat,.39,-.68,-.78);
-const elbowL=joint(.09,suitDark,-.37,-.61,-.65), elbowR=joint(.09,suitDark,.37,-.61,-.65);
-const handL=joint(.105,gloveMat,-.4,-.88,-.9), handR=joint(.105,gloveMat,.4,-.88,-.9);
-const thumbL=joint(.045,gloveMat,-.31,-.9,-.94), thumbR=joint(.045,gloveMat,.31,-.9,-.94);
-const legL=limb(.12,.62,suitDark,-.19,-1.13,-.28), legR=limb(.12,.62,suitDark,.19,-1.13,-.28);
-const bootL=joint(.12,gloveMat,-.19,-1.43,-.38), bootR=joint(.12,gloveMat,.19,-1.43,-.38);
-const bodyParts=[chest,vest,chestStripe,upperL,upperR,foreL,foreR,elbowL,elbowR,handL,handR,thumbL,thumbR,legL,legR,bootL,bootR];
+const chest=new THREE.Mesh(new THREE.BoxGeometry(.58,.34,.22),suitMat);chest.position.set(0,-.91,-.43);viewRig.add(chest);
+const vest=new THREE.Mesh(new THREE.BoxGeometry(.43,.23,.035),suitDark);vest.position.set(0,-.88,-.305);viewRig.add(vest);
+const chestStripe=new THREE.Mesh(new THREE.BoxGeometry(.34,.028,.012),strapMat);chestStripe.position.set(0,-.81,-.284);viewRig.add(chestStripe);
+// Brazos colocados dentro del campo de visión: antebrazos y manos siempre por delante, sin piernas en POV.
+const upperL=limb(.105,.38,suitMat,-.34,-.39,-.52), upperR=limb(.105,.38,suitMat,.34,-.39,-.52);
+const foreL=limb(.086,.39,suitMat,-.38,-.57,-.77), foreR=limb(.086,.39,suitMat,.38,-.57,-.77);
+const elbowL=joint(.09,suitDark,-.36,-.52,-.65), elbowR=joint(.09,suitDark,.36,-.52,-.65);
+const handL=joint(.115,gloveMat,-.39,-.70,-.94), handR=joint(.115,gloveMat,.39,-.70,-.94);
+const thumbL=joint(.052,gloveMat,-.29,-.73,-.96), thumbR=joint(.052,gloveMat,.29,-.73,-.96);
+const handPlateL=new THREE.Mesh(new THREE.BoxGeometry(.17,.105,.10),gloveMat);handPlateL.position.set(-.39,-.70,-.94);viewRig.add(handPlateL);
+const handPlateR=new THREE.Mesh(new THREE.BoxGeometry(.17,.105,.10),gloveMat);handPlateR.position.set(.39,-.70,-.94);viewRig.add(handPlateR);
+const bodyParts=[chest,vest,chestStripe,upperL,upperR,foreL,foreR,elbowL,elbowR,handL,handR,thumbL,thumbR,handPlateL,handPlateR];
 const avatar=new THREE.Group();scene.add(avatar);
 const avatarSuit=mat(0x9b542b,.88),avatarPants=mat(0x303b40,.9),avatarBoot=mat(0x20282b,.9),avatarSkin=mat(0xb88968,.86),avatarVest=mat(0xd0a343,.8);
 function avatarBox(w,h,d,x,y,z,m){const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;avatar.add(q);return q}
@@ -173,7 +174,7 @@ const avatarLegL=avatarLimb(.12,.72,-.17,.48,0,avatarPants),avatarLegR=avatarLim
 const avatarFootL=avatarBox(.18,.13,.34,-.17,.12,-.07,avatarBoot),avatarFootR=avatarBox(.18,.13,.34,.17,.12,-.07,avatarBoot);
 
 
-let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,walkBlend=0;let cameraMode=1;const cameraNames=['1ª PERSONA','3ª PERSONA','HOMBRO'];
+let yaw=0,pitch=0,keys={};let velocity=new THREE.Vector3();let active=false;let lastX=0,lastY=0;let verticalSpeed=0,grounded=true,stepPhase=0,walkBlend=0;let cameraMode=0;const cameraNames=['1ª PERSONA','3ª PERSONA','HOMBRO'];const playerPosition=new THREE.Vector3(0,0,10);let playerEyeHeight=1.72;camera.position.set(playerPosition.x,playerEyeHeight,playerPosition.z);
 function look(dx,dy){yaw-=dx*.003;pitch=Math.max(-1.25,Math.min(1.25,pitch-dy*.003));camera.rotation.set(pitch,yaw,0,'YXZ')}
 document.addEventListener('keydown',e=>keys[e.code]=true);document.addEventListener('keyup',e=>keys[e.code]=false);
 renderer.domElement.addEventListener('click',()=>{if(active&&matchMedia('(pointer:fine)').matches)renderer.domElement.requestPointerLock?.()});
@@ -204,36 +205,37 @@ if(active){
  const sprint=keys.ShiftLeft||keys.ShiftRight,crouch=keys.ControlLeft||keys.ControlRight;
  const maxSpeed=sprint?7.2:(crouch?2:4.7),targetX=input.x*maxSpeed,targetZ=input.z*maxSpeed;
  velocity.x=THREE.MathUtils.damp(velocity.x,targetX,input.lengthSq()?9:7,dt);velocity.z=THREE.MathUtils.damp(velocity.z,targetZ,input.lengthSq()?9:7,dt);
- camera.position.x+=velocity.x*dt;camera.position.z+=velocity.z*dt;
+ playerPosition.x+=velocity.x*dt;playerPosition.z+=velocity.z*dt;
  if((keys.Space||keys.KeyJ)&&grounded){verticalSpeed=5;grounded=false}
- verticalSpeed-=14*dt;camera.position.y+=verticalSpeed*dt;
- const floorY=crouch?1.12:1.72;if(camera.position.y<=floorY){camera.position.y=floorY;verticalSpeed=0;grounded=true}
- camera.position.x=THREE.MathUtils.clamp(camera.position.x,-38,57.5);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-150,80);
+ verticalSpeed-=14*dt;playerEyeHeight+=verticalSpeed*dt;
+ const floorY=crouch?1.12:1.72;if(playerEyeHeight<=floorY){playerEyeHeight=floorY;verticalSpeed=0;grounded=true}
+ playerPosition.x=THREE.MathUtils.clamp(playerPosition.x,-38,57.5);playerPosition.z=THREE.MathUtils.clamp(playerPosition.z,-150,80);
  const speed=Math.hypot(velocity.x,velocity.z),moving=speed>.3;stepPhase+=dt*(moving?(sprint?13:9):1.2);walkBlend=THREE.MathUtils.damp(walkBlend,moving?1:0,9,dt);
  const bob=Math.sin(stepPhase*2)*.018*walkBlend;
- const playerPos=new THREE.Vector3(camera.position.x,0,camera.position.z);
+ const playerPos=playerPosition;
  avatar.position.copy(playerPos);avatar.rotation.y=yaw;avatar.visible=cameraMode!==0;viewRig.visible=cameraMode===0;
  avatar.position.y=crouch?-.38:0;
  avatarArmL.rotation.x=Math.sin(stepPhase)*.48*walkBlend;avatarArmR.rotation.x=-Math.sin(stepPhase)*.48*walkBlend;
  avatarLegL.rotation.x=-Math.sin(stepPhase)*.58*walkBlend;avatarLegR.rotation.x=Math.sin(stepPhase)*.58*walkBlend;
  avatarFootL.rotation.x=avatarLegL.rotation.x*.45;avatarFootR.rotation.x=avatarLegR.rotation.x*.45;
  avatarTorso.rotation.z=-velocity.x*.025;avatarHead.rotation.y=Math.sin(t*.7)*.035;
- if(cameraMode===0){camera.position.y=floorY+bob;camera.rotation.set(pitch,yaw,0,'YXZ');}
+ if(cameraMode===0){camera.position.set(playerPos.x,playerEyeHeight+bob,playerPos.z);camera.rotation.set(pitch,yaw,0,'YXZ');}
  else{
-  const shoulder=cameraMode===2?0.72:0;
-  const distance=cameraMode===2?2.45:5.2,height=cameraMode===2?2.05:2.65;
+  // Seguimiento GTA SA y cámara al hombro tipo survival horror, ambas orbitan al jugador y no lo desplazan.
+  const shoulder=cameraMode===2?0.92:0;
+  const distance=cameraMode===2?3.05:5.0,height=cameraMode===2?2.15:2.75;
   const backX=Math.sin(yaw)*distance,backZ=Math.cos(yaw)*distance;
-  const target=new THREE.Vector3(playerPos.x,1.35+(crouch?-.25:0),playerPos.z);
+  const target=new THREE.Vector3(playerPos.x,1.38+(crouch?-.25:0),playerPos.z);
   const desired=new THREE.Vector3(playerPos.x+backX+Math.cos(yaw)*shoulder,height,playerPos.z+backZ-Math.sin(yaw)*shoulder);
-  camera.position.lerp(desired,1-Math.exp(-8*dt));camera.lookAt(target.x+Math.sin(yaw)*pitch*.8,target.y+pitch*2,target.z-Math.cos(yaw)*pitch*.8);
+  camera.position.lerp(desired,1-Math.exp(-10*dt));camera.lookAt(target.x+Math.sin(yaw)*pitch*.8,target.y+pitch*1.5,target.z-Math.cos(yaw)*pitch*.8);
  }
- viewRig.position.y=bob-(crouch?0.17:0)+(grounded?0:Math.sin(t*7)*.012);
+ viewRig.position.y=bob-(crouch?0.12:0)+(grounded?0:Math.sin(t*7)*.012);
  viewRig.rotation.z=THREE.MathUtils.damp(viewRig.rotation.z,-velocity.x*.018,5,dt);
  upperL.rotation.x=Math.sin(stepPhase)*.22*walkBlend;upperR.rotation.x=-Math.sin(stepPhase)*.22*walkBlend;
  foreL.rotation.x=-.12+Math.sin(stepPhase+1)*.16*walkBlend;foreR.rotation.x=-.12-Math.sin(stepPhase+1)*.16*walkBlend;
- handL.position.y=-.88+Math.sin(stepPhase+1)*.045*walkBlend;handR.position.y=-.88-Math.sin(stepPhase+1)*.045*walkBlend;
- legL.rotation.x=Math.sin(stepPhase)*.34*walkBlend;legR.rotation.x=-Math.sin(stepPhase)*.34*walkBlend;
- bootL.position.y=-1.43+Math.max(0,Math.sin(stepPhase))*.09*walkBlend;bootR.position.y=-1.43+Math.max(0,-Math.sin(stepPhase))*.09*walkBlend;
+ handL.position.y=-.70+Math.sin(stepPhase+1)*.055*walkBlend;handR.position.y=-.70-Math.sin(stepPhase+1)*.055*walkBlend;
+ handPlateL.position.y=handL.position.y;handPlateR.position.y=handR.position.y;
+ thumbL.position.y=handL.position.y-.025;thumbR.position.y=handR.position.y-.025;
  chest.rotation.x=grounded?Math.sin(stepPhase*2)*.012*walkBlend:0;
 }
 renderer.render(scene,camera)} 
