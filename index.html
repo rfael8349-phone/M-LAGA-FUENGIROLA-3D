@@ -78,6 +78,12 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xc8e1eb,0x35312b,2.0));
 const sun=new THREE.DirectionalLight(0xffdfb1,2.1);sun.position.set(-25,40,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+const envCanvas=document.createElement('canvas');envCanvas.width=512;envCanvas.height=256;
+const envCtx=envCanvas.getContext('2d'),envGrad=envCtx.createLinearGradient(0,0,0,256);
+envGrad.addColorStop(0,'#91aebc');envGrad.addColorStop(.48,'#d4d2c2');envGrad.addColorStop(1,'#414b50');
+envCtx.fillStyle=envGrad;envCtx.fillRect(0,0,512,256);envCtx.fillStyle='rgba(255,235,195,.34)';
+envCtx.fillRect(65,68,110,34);envCtx.fillRect(310,92,145,22);
+const environmentTexture=new THREE.CanvasTexture(envCanvas);environmentTexture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=environmentTexture;
 function mat(color,roughness=0.85,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
 function box(w,h,d,x,y,z,m){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 const concrete=mat(0x777b78),asphalt=mat(0x343b3c),railmat=mat(0x737e80,.35,.8),wood=mat(0x514b40),wall=mat(0x777c78),dark=mat(0x222a2c),yellow=mat(0xd0a943),glass= new THREE.MeshStandardMaterial({color:0x72939a,roughness:.25,metalness:.2});
@@ -116,6 +122,16 @@ for(let z=-38;z<10;z+=16){
 box(2.6,2.1,.12,-12.7,1.05,-2,signMat);
 box(2.35,.14,.08,-12.7,1.72,-2,white);
 
+// Acceso de estación: escaleras, zancas y pasamanos metálicos.
+const stairStepMat=mat(0x777f80,.82,.12),handrailMat=mat(0x9da9a7,.28,.78);
+for(let side of [-1,1]){
+ const sx=-13.6+side*2.2;
+ for(let n=0;n<10;n++){const step=new THREE.Mesh(new THREE.BoxGeometry(1.45,.16,.48),stairStepMat);step.position.set(sx,.16+n*.19,-10.5-n*.42);step.castShadow=true;step.receiveShadow=true;scene.add(step)}
+ for(let edge of [-.78,.78]){
+  const rail=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,2.45,8),handrailMat);rail.position.set(sx+edge,1.1,-12.35);rail.rotation.x=-.48;scene.add(rail);
+  const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1.0,8),handrailMat);post.position.set(sx+edge,.55,-10.7);scene.add(post);
+ }
+}
 // depot sheds and industrial silhouettes
 for(let i=0;i<8;i++){let x=12+(i%4)*12,z=-28-Math.floor(i/4)*24;box(8,5,12,x,2.5,z,wall);box(8,.3,12,x,5.15,z,dark);box(2.5,3,.18,x,1.8,z+6.1,glass)}
 // overhead catenary poles and wires
@@ -124,24 +140,63 @@ const wiremat=new THREE.MeshStandardMaterial({color:0x434b4c,metalness:.7,roughn
 for(let x of [-1.4,1.4]){const pts=[new THREE.Vector3(x,7.6,-95),new THREE.Vector3(x,7.6,30)];const g=new THREE.BufferGeometry().setFromPoints(pts);scene.add(new THREE.Line(g,wiremat))}
 for(let i=0;i<24;i++){let x=(Math.random()-.5)*95,z=-100+Math.random()*150;let h=5+Math.random()*20;box(5+Math.random()*8,h,5+Math.random()*8,x,h/2-0.1,z,mat(i%3?0x626d70:0x777b77))}
 const train= new THREE.Group();scene.add(train);train.position.set(0,0,-18);
-const trainShell=mat(0x243b43,.55,.3),roofMat=mat(0x18272c,.45,.4),seatMat=mat(0x315c61),personMat=mat(0x9a6b4c);
-box(3.9,.22,18,0,.48,0,trainShell);box(4.05,.18,18,0,3.28,0,roofMat);
-box(.18,1.15,18,-1.92,1.18,0,trainShell);box(.18,1.15,18,1.92,1.18,0,trainShell);
-for(let z of [-8.7,8.7])box(4,2.8,.22,0,1.8,z,trainShell);
-for(let z=-7;z<=7;z+=3.5){
- box(.08,.72,1.9,-1.94,2.05,z,glass);box(.08,.72,1.9,1.94,2.05,z,glass);
- box(.12,.55,1.45,-1.48,1.05,z,seatMat);box(.12,.8,1.45,-1.48,1.48,z-.55,seatMat);
- box(.12,.55,1.45,1.48,1.05,z,seatMat);box(.12,.8,1.45,1.48,1.48,z-.55,seatMat);
+const trainShell=mat(0x263e46,.38,.48), roofMat=mat(0x17272c,.42,.62), seatMat=mat(0x315c61,.9,.02), personMat=mat(0x9a6b4c);
+const rubberMat=mat(0x101719,.94,.02), aluminium=mat(0x9ba9aa,.28,.82), trimMat=mat(0x354348,.48,.62);
+const trainGlass=new THREE.MeshPhysicalMaterial({color:0x7299a4,roughness:.16,metalness:.28,clearcoat:.9,clearcoatRoughness:.12,transparent:true,opacity:.76,side:THREE.DoubleSide});
+const headlampMat=new THREE.MeshStandardMaterial({color:0xffe6a8,emissive:0xffc45c,emissiveIntensity:2.4,roughness:.2});
+const redLampMat=new THREE.MeshStandardMaterial({color:0xff3429,emissive:0xb51b12,emissiveIntensity:1.6});
+function trainBox(w,h,d,x,y,z,material){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;train.add(mesh);return mesh}
+function trainCylinder(radius,length,x,y,z,material,segments=16){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,segments),material);mesh.rotation.z=Math.PI/2;mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;train.add(mesh);return mesh}
+// Bastidor y carrocería móvil.
+trainBox(3.88,.24,18.1,0,.48,0,trimMat);trainBox(3.72,.16,17.65,0,.34,0,trainShell);
+trainBox(4.02,.2,18.15,0,3.27,0,roofMat);trainBox(3.84,.12,17.8,0,3.13,0,aluminium);
+trainBox(.18,1.35,18,-1.91,1.55,0,trainShell);trainBox(.18,1.35,18,1.91,1.55,0,trainShell);
+for(let z of [-8.85,8.85]){trainBox(3.84,2.85,.22,0,1.78,z,trainShell);trainBox(3.5,.12,.08,0,3.05,z+(z>0?-.13:.13),aluminium)}
+// Ventanas, gomas perimetrales y junquillos metálicos.
+for(let z=-7.25;z<=7.25;z+=2.9)for(let side of [-1,1]){
+ const x=side*1.815;trainBox(.095,.94,2.22,x,2.12,z,rubberMat);trainBox(.105,.78,2.04,x+side*.012,2.14,z,trainGlass);
+ trainBox(.11,.055,2.15,x+side*.02,2.63,z,aluminium);trainBox(.11,.055,2.15,x+side*.02,1.65,z,aluminium);
+ trainBox(.11,.82,.055,x+side*.02,2.13,z-1.04,aluminium);trainBox(.11,.82,.055,x+side*.02,2.13,z+1.04,aluminium);
 }
-box(4.1,.18,18,0,.35,0,yellow);
+// Puertas dobles con juntas, cristales y tiradores.
+for(let z of [-5.8,0,5.8])for(let side of [-1,1]){
+ const x=side*1.93;trainBox(.12,1.9,1.55,x,1.55,z,rubberMat);
+ trainBox(.13,1.72,.68,x+side*.015,1.58,z-.39,trainShell);trainBox(.13,1.72,.68,x+side*.015,1.58,z+.39,trainShell);
+ trainBox(.14,.72,1.23,x+side*.025,2.13,z,trainGlass);trainBox(.15,.06,1.34,x+side*.035,2.53,z,aluminium);
+ trainBox(.08,.38,.045,x+side*.07,1.36,z,aluminium);
+}
+trainBox(3.96,.14,17.9,0,.63,0,yellow);
+for(let z=-7.5;z<=7.5;z+=1.5){trainBox(.025,.42,.82,-1.965,.95,z,aluminium);trainBox(.025,.42,.82,1.965,.95,z,aluminium)}
+// Cabinas, parabrisas y grupos ópticos.
+for(let z of [-9.02,9.02]){
+ trainBox(2.7,1.05,.08,0,2.35,z,trainGlass);trainBox(2.9,.12,.13,0,2.91,z,trimMat);trainBox(2.9,.12,.13,0,1.78,z,aluminium);
+ for(let x of [-1.43,1.43])trainBox(.12,1.2,.14,x,2.35,z,rubberMat);
+ for(let x of [-1.25,1.25]){trainBox(.42,.22,.12,x,1.03,z,headlampMat);trainBox(.22,.16,.13,x,1.02,z+(z>0?.08:-.08),redLampMat)}
+}
+// Bogies, ruedas con banda, discos y suspensión.
+for(let z of [-6.3,6.3]){
+ trainBox(2.9,.28,2.2,0,.48,z,dark);
+ for(let x of [-1.55,1.55]){
+  trainCylinder(.49,.22,x,.5,z-.68,rubberMat,20);trainCylinder(.49,.22,x,.5,z+.68,rubberMat,20);
+  trainCylinder(.29,.235,x,.5,z-.68,aluminium,20);trainCylinder(.29,.235,x,.5,z+.68,aluminium,20);
+ }
+ for(let x of [-1.25,1.25]){trainBox(.16,.55,.18,x,.86,z-.68,trimMat);trainBox(.16,.55,.18,x,.86,z+.68,trimMat)}
+}
+for(let z=-7;z<=7;z+=2.8){trainBox(.72,.32,1.15,0,.18,z,dark);trainBox(.08,.12,.9,-.55,.18,z,aluminium);trainBox(.08,.12,.9,.55,.18,z,aluminium)}
+// Interior, asientos, barras y luminarias.
+trainBox(3.55,.08,17.2,0,.78,0,mat(0x4b5553,.9));
+for(let z=-7;z<=7;z+=3.5)for(let side of [-1,1]){
+ trainBox(.72,.16,1.3,side*1.35,1.08,z,seatMat);trainBox(.72,.78,.16,side*1.35,1.47,z-.56,seatMat);
+ trainCylinder(.025,.85,side*1.25,2.55,z,aluminium,10);
+}
+for(let z=-7;z<=7;z+=3.5){trainCylinder(.035,2.8,0,2.92,z,aluminium,10);trainBox(.12,.035,2.5,0,3.02,z,new THREE.MeshBasicMaterial({color:0xffe8b8}))}
 const trainPeople=[];
-for(let i=0;i<5;i++){const p=new THREE.Group();const side=i%2?1:-1,z=-6+i*2.8;
+for(let i=0;i<5;i++){const p=new THREE.Group(),side=i%2?1:-1,z=-6+i*2.8;
  const torso=new THREE.Mesh(new THREE.BoxGeometry(.38,.62,.25),mat([0x8c5848,0x456b8a,0x7d8050,0x815b83,0xb08a55][i]));torso.position.set(side*.92,1.38,z);p.add(torso);
  const head=new THREE.Mesh(new THREE.SphereGeometry(.16,10,8),personMat);head.position.set(side*.92,1.82,z);p.add(head);
  const legs=new THREE.Mesh(new THREE.BoxGeometry(.34,.32,.25),dark);legs.position.set(side*.92,.94,z+.12);p.add(legs);
  train.add(p);trainPeople.push(p);
 }
-for(let z of [-6,6])for(let x of [-1.65,1.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.18,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x,.5,z);train.add(wheel)}
 // Pasajeros de andén: peatones de ambiente con pequeñas rutinas locales.
 const platformNPCs=[];
 for(let i=0;i<6;i++){
